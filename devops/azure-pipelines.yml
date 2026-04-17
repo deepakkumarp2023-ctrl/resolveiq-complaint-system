@@ -1,0 +1,279 @@
+# ============================================================
+# Azure DevOps CI/CD Pipeline
+# Cloud-Based Complaint & Service Request Management System
+# ============================================================
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    include:
+      - backend/**
+      - frontend/**
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  # Backend
+  backendDir: 'backend'
+  nodeVersion: '18.x'
+  # Azure
+  azureSubscription: 'YOUR_AZURE_SUBSCRIPTION'
+  backendAppName:    'complaint-sys-api'
+  frontendAppName:   'complaint-sys-web'
+  resourceGroup:     'complaint-system-rg'
+  dockerRegistry:    'complaintsysacr.azurecr.io'
+  imageTag:          '$(Build.BuildId)'
+
+# ── STAGE 1: BUILD & TEST ─────────────────────────────────────
+stages:
+- stage: Build
+  displayName: 'Build & Test'
+  jobs:
+  - job: BackendBuild
+    displayName: 'Backend Build & Test'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: $(nodeVersion)
+      displayName: 'Install Node.js'
+
+    - script: |
+        cd $(backendDir)
+        npm ci
+      displayName: 'Install Backend Dependencies'
+
+    - script: |
+        cd $(backendDir)
+        npm test -- --ci --coverage --reporters=default --reporters=jest-junit
+      displayName: 'Run Backend Tests'
+      env:
+        NODE_ENV: test
+        JWT_SECRET: test-secret-for-ci-only
+        DB_SERVER: localhost
+        DB_NAME: testdb
+        DB_USER: sa
+        DB_PASSWORD: TestPass123!
+      continueOnError: false
+
+    - task: PublishTestResults@2
+      inputs:
+        testResultsFormat: JUnit
+        testResultsFiles: '$(backendDir)/junit.xml'
+      displayName: 'Publish Test Results'
+      condition: always()
+
+    - task: PublishCodeCoverageResults@1
+      inputs:
+        codeCoverageTool: Cobertura
+        summaryFileLocation: '$(backendDir)/coverage/cobertura-coverage.xml'
+      displayName: 'Publish Code Coverage'
+
+    - script: |
+        cd $(backendDir)
+        npm audit --production
+      displayName: 'Security Audit'
+      continueOnError: true
+
+    - task: ArchiveFiles@2
+      inputs:
+        rootFolderOrFile: '$(backendDir)'
+        includeRootFolder: false
+        archiveType: zip
+        archiveFile: '$(Build.ArtifactStagingDirectory)/backend.zip'
+      displayName: 'Archive Backend'
+
+    - publish: $(Build.ArtifactStagingDirectory)/backend.zip
+      artifact: backend
+      displayName: 'Publish Backend Artifact'
+
+  - job: FrontendBuild
+    displayName: 'Frontend Build'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - script: |
+        cp -r frontend $(Build.ArtifactStagingDirectory)/frontend
+      displayName: 'Copy Frontend Files'
+
+    - publish: $(Build.ArtifactStagingDirectory)/frontend
+      artifact: frontend
+      displayName: 'Publish Frontend Artifact'
+
+  - job: DockerBuild
+    displayName: 'Docker Build'
+    pool:
+      vmImage: 'ubuntu-latest'
+    dependsOn: BackendBuild
+    condition: succeeded()
+    steps:
+    - task: Docker@2
+      displayName: 'Build Docker Image'
+      inputs:
+        containerRegistry: $(dockerRegistry)
+        repository: 'complaint-sys-api'
+        command: build
+        Dockerfile: '$(backendDir)/Dockerfile'
+        tags: |
+          $(imageTag)
+          latest
+        buildContext: '$(backendDir)'
+
+    - task: Docker@2
+      displayName: 'Push Docker Image'
+      inputs:
+        containerRegistry: $(dockerRegistry)
+        repository: 'complaint-sys-api'
+        command: push
+        tags: |
+          $(imageTag)
+          latest
+      condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+# ── STAGE 2: DEPLOY TO STAGING ───────────────────────────────
+- stage: DeployStaging
+  displayName: 'Deploy to Staging'
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+  jobs:
+  - deployment: DeployBackendStaging
+    displayName: 'Deploy Backend (Staging)'
+    environment: 'Staging'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: backend
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy to App Service (Staging slot)'
+            inputs:
+              azureSubscription: $(azureSubscription)
+              appType: webAppLinux
+              appName: $(backendAppName)
+              deployToSlotOrASE: true
+              resourceGroupName: $(resourceGroup)
+              slotName: staging
+              package: '$(Pipeline.Workspace)/backend/backend.zip'
+              runtimeStack: 'NODE|18-lts'
+              startUpCommand: 'npm start'
+
+  - deployment: DeployFrontendStaging
+    displayName: 'Deploy Frontend (Staging)'
+    environment: 'Staging'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: frontend
+
+          - task: AzureStaticWebApp@0
+            displayName: 'Deploy to Static Web App (Staging)'
+            inputs:
+              azure_static_web_apps_api_token: $(AZURE_STATIC_WEB_APPS_API_TOKEN_STAGING)
+              app_location: '/frontend'
+              output_location: ''
+
+# ── STAGE 3: DEPLOY TO PRODUCTION ────────────────────────────
+- stage: DeployProduction
+  displayName: 'Deploy to Production'
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployBackendProd
+    displayName: 'Deploy Backend (Production)'
+    environment: 'Production'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        preDeploy:
+          steps:
+          - script: echo "Pre-deploy health check..."
+        deploy:
+          steps:
+          - download: current
+            artifact: backend
+
+          - task: AzureAppServiceSettings@1
+            displayName: 'Configure App Settings'
+            inputs:
+              azureSubscription: $(azureSubscription)
+              appName: $(backendAppName)
+              resourceGroupName: $(resourceGroup)
+              appSettings: |
+                [
+                  {"name": "NODE_ENV",       "value": "production", "slotSetting": false},
+                  {"name": "PORT",           "value": "5000",       "slotSetting": false},
+                  {"name": "JWT_EXPIRES_IN", "value": "24h",        "slotSetting": false}
+                ]
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy to App Service (Production)'
+            inputs:
+              azureSubscription: $(azureSubscription)
+              appType: webAppLinux
+              appName: $(backendAppName)
+              package: '$(Pipeline.Workspace)/backend/backend.zip'
+              runtimeStack: 'NODE|18-lts'
+              startUpCommand: 'npm start'
+
+          - task: AzureAppServiceManage@0
+            displayName: 'Restart App Service'
+            inputs:
+              azureSubscription: $(azureSubscription)
+              Action: Restart Azure App Service
+              WebAppName: $(backendAppName)
+              ResourceGroupName: $(resourceGroup)
+
+        on:
+          failure:
+            steps:
+            - script: echo "Deployment failed — notify team"
+
+  - deployment: DeployFrontendProd
+    displayName: 'Deploy Frontend (Production)'
+    environment: 'Production'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: frontend
+
+          - task: AzureStaticWebApp@0
+            displayName: 'Deploy to Static Web App (Production)'
+            inputs:
+              azure_static_web_apps_api_token: $(AZURE_STATIC_WEB_APPS_API_TOKEN)
+              app_location: '/frontend'
+              output_location: ''
+              deployment_environment: production
+
+# ── POST-DEPLOY SMOKE TESTS ───────────────────────────────────
+  - job: SmokeTest
+    displayName: 'Post-Deploy Smoke Tests'
+    dependsOn: [DeployBackendProd, DeployFrontendProd]
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - script: |
+        echo "Running smoke tests..."
+        curl -f https://$(backendAppName).azurewebsites.net/health || exit 1
+        echo "Health check passed!"
+      displayName: 'API Health Check'

@@ -1,0 +1,8 @@
+node_modules/
+.env
+*.zip
+coverage/
+junit.xml
+dist/
+.DS_Store
+*.log

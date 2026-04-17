@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ResolveIQ — Complaint & Service Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ── RESET & VARIABLES ─────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0d14;--bg2:#111520;--bg3:#181e2e;--bg4:#1e253a;
+  --accent:#4f8ef7;--accent2:#6ee7b7;--accent3:#f472b6;
+  --text:#e8edf8;--text2:#8892aa;--text3:#4a5368;
+  --border:#252d42;--border2:#2e3a54;
+  --red:#f87171;--yellow:#fbbf24;--green:#34d399;--orange:#fb923c;
+  --radius:12px;--radius2:8px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --trans:.2s ease;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;font-size:15px;line-height:1.6}
+h1,h2,h3,h4,h5{font-family:'Syne',sans-serif;font-weight:700}
+
+/* ── SCROLLBAR ─────────────────────────────────────────────── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── LAYOUT ────────────────────────────────────────────────── */
+.page{display:none;min-height:100vh}
+.page.active{display:block}
+.container{max-width:1200px;margin:0 auto;padding:0 24px}
+.flex{display:flex}.grid{display:grid}
+.items-center{align-items:center}.justify-between{justify-content:space-between}
+.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-6{gap:24px}
+.mt-2{margin-top:8px}.mt-4{margin-top:16px}.mt-6{margin-top:24px}
+.mb-4{margin-bottom:16px}.mb-6{margin-bottom:24px}
+.w-full{width:100%}.text-sm{font-size:13px}.text-xs{font-size:11px}
+.bold{font-weight:600}.muted{color:var(--text2)}
+
+/* ── NAVBAR ────────────────────────────────────────────────── */
+nav{background:rgba(10,13,20,.95);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;
+  padding:14px 0}
+.nav-inner{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;cursor:pointer}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:8px 14px;border-radius:var(--radius2);cursor:pointer;
+  font-size:14px;color:var(--text2);transition:var(--trans);font-weight:500}
+.nav-link:hover,.nav-link.active{background:var(--bg3);color:var(--text)}
+.nav-user{display:flex;align-items:center;gap:12px}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent3));
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;cursor:pointer}
+
+/* ── CARDS ─────────────────────────────────────────────────── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;transition:var(--trans)}
+.card:hover{border-color:var(--border2)}
+.card-sm{padding:16px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.blue::before{background:var(--accent)}
+.stat-card.green::before{background:var(--accent2)}
+.stat-card.pink::before{background:var(--accent3)}
+.stat-card.orange::before{background:var(--orange)}
+.stat-number{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;line-height:1}
+.stat-label{font-size:13px;color:var(--text2);margin-top:6px}
+
+/* ── BUTTONS ────────────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;
+  border-radius:var(--radius2);font-weight:500;cursor:pointer;border:none;
+  font-family:'DM Sans',sans-serif;font-size:14px;transition:var(--trans);text-decoration:none}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#3d7be8;transform:translateY(-1px)}
+.btn-success{background:var(--accent2);color:#0a0d14}
+.btn-success:hover{background:#5dd4a0}
+.btn-danger{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.3)}
+.btn-danger:hover{background:rgba(248,113,113,.25)}
+.btn-ghost{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}
+.btn-ghost:hover{background:var(--bg4)}
+.btn-sm{padding:6px 14px;font-size:13px}
+.btn-lg{padding:14px 28px;font-size:16px;border-radius:var(--radius)}
+
+/* ── FORMS ──────────────────────────────────────────────────── */
+.form-group{margin-bottom:18px}
+.label{display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:6px}
+.input,.select,.textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--radius2);padding:10px 14px;color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:var(--trans)}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(79,142,247,.15)}
+.textarea{resize:vertical;min-height:100px}
+.select{cursor:pointer}
+.input::placeholder{color:var(--text3)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ── BADGES ─────────────────────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;
+  border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.badge-submitted{background:rgba(79,142,247,.15);color:var(--accent)}
+.badge-assigned{background:rgba(251,146,60,.15);color:var(--orange)}
+.badge-progress{background:rgba(251,191,36,.15);color:var(--yellow)}
+.badge-resolved{background:rgba(52,211,153,.15);color:var(--green)}
+.badge-closed{background:rgba(74,83,104,.3);color:var(--text2)}
+.badge-low{background:rgba(52,211,153,.1);color:var(--green)}
+.badge-medium{background:rgba(251,191,36,.1);color:var(--yellow)}
+.badge-high{background:rgba(251,146,60,.1);color:var(--orange)}
+.badge-critical{background:rgba(248,113,113,.1);color:var(--red)}
+
+/* ── TABLE ──────────────────────────────────────────────────── */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--bg3)}
+th{padding:12px 16px;text-align:left;font-size:12px;font-weight:600;
+  color:var(--text2);text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:1px solid var(--border)}
+td{padding:14px 16px;border-bottom:1px solid var(--border);font-size:14px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(30,37,58,.4)}
+
+/* ── SIDEBAR ─────────────────────────────────────────────────── */
+.dashboard-layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 65px)}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:24px 0}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:11px 20px;
+  cursor:pointer;color:var(--text2);transition:var(--trans);font-size:14px;font-weight:500}
+.sidebar-item:hover,.sidebar-item.active{background:rgba(79,142,247,.1);
+  color:var(--accent);border-right:2px solid var(--accent)}
+.sidebar-item svg{width:18px;height:18px;flex-shrink:0}
+.sidebar-section{padding:12px 20px 6px;font-size:11px;font-weight:600;
+  color:var(--text3);text-transform:uppercase;letter-spacing:.6px}
+.main-content{padding:32px}
+
+/* ── TABS ───────────────────────────────────────────────────── */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.tab{padding:10px 18px;cursor:pointer;color:var(--text2);font-size:14px;font-weight:500;
+  border-bottom:2px solid transparent;transition:var(--trans);margin-bottom:-1px}
+.tab.active,.tab:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── ALERTS ─────────────────────────────────────────────────── */
+.alert{padding:12px 16px;border-radius:var(--radius2);font-size:14px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.alert-error{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:var(--red)}
+.alert-success{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--green)}
+.alert-info{background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);color:var(--accent)}
+
+/* ── PROGRESS ───────────────────────────────────────────────── */
+.progress-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  border-radius:2px;transition:width .6s ease}
+
+/* ── MODAL ──────────────────────────────────────────────────── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+  backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:32px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:20px;margin-bottom:20px}
+.modal-close{float:right;cursor:pointer;color:var(--text2);font-size:20px;line-height:1}
+
+/* ── LOADING ────────────────────────────────────────────────── */
+.spinner{width:24px;height:24px;border:2px solid var(--border2);
+  border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{display:flex;align-items:center;justify-content:center;
+  min-height:200px}
+
+/* ── ANIMATIONS ─────────────────────────────────────────────── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.fade-in{animation:fadeIn .4s ease forwards}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.slide-in{animation:slideIn .3s ease forwards}
+
+/* ── HOME PAGE ──────────────────────────────────────────────── */
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% -10%, rgba(79,142,247,.12) 0%, transparent 60%),
+             radial-gradient(ellipse 40% 40% at 80% 80%, rgba(110,231,183,.06) 0%, transparent 50%)}
+.hero-grid{position:absolute;inset:0;
+  background-image:linear-gradient(var(--border) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--border) 1px,transparent 1px);
+  background-size:40px 40px;opacity:.3}
+.hero-content{position:relative;z-index:1;max-width:680px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(79,142,247,.1);
+  border:1px solid rgba(79,142,247,.2);border-radius:20px;
+  padding:6px 14px;font-size:13px;color:var(--accent);margin-bottom:24px}
+.hero-tag span{width:6px;height:6px;background:var(--accent);border-radius:50%;
+  animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+.hero-title{font-size:clamp(40px,6vw,72px);line-height:1.1;margin-bottom:20px}
+.hero-title .gradient{background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-subtitle{font-size:18px;color:var(--text2);margin-bottom:36px;max-width:520px;line-height:1.7}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.feature-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:80px}
+.feature-card{background:rgba(17,21,32,.6);border:1px solid var(--border);
+  border-radius:var(--radius);padding:24px;backdrop-filter:blur(10px)}
+.feature-icon{width:44px;height:44px;border-radius:10px;
+  background:rgba(79,142,247,.1);display:flex;align-items:center;justify-content:center;
+  margin-bottom:14px;font-size:20px}
+.feature-title{font-size:16px;margin-bottom:6px}
+.feature-desc{font-size:13px;color:var(--text2);line-height:1.6}
+
+/* ── AUTH PAGE ──────────────────────────────────────────────── */
+.auth-page{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 60% 60% at 30% 40%, rgba(79,142,247,.08) 0%, transparent 60%)}
+.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:40px;width:100%;max-width:440px}
+.auth-title{font-size:26px;margin-bottom:6px}
+.auth-subtitle{color:var(--text2);font-size:14px;margin-bottom:28px}
+.auth-footer{text-align:center;margin-top:20px;font-size:14px;color:var(--text2)}
+.auth-footer a{color:var(--accent);cursor:pointer;text-decoration:none}
+
+/* ── STATUS TIMELINE ────────────────────────────────────────── */
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:7px;top:0;bottom:0;
+  width:2px;background:var(--border)}
+.timeline-item{position:relative;padding-bottom:20px}
+.timeline-dot{position:absolute;left:-20px;top:4px;width:14px;height:14px;
+  border-radius:50%;background:var(--border);border:2px solid var(--bg)}
+.timeline-dot.active{background:var(--accent);box-shadow:0 0 0 4px rgba(79,142,247,.2)}
+.timeline-dot.done{background:var(--green)}
+.timeline-label{font-size:13px;font-weight:600;margin-bottom:2px}
+.timeline-time{font-size:11px;color:var(--text2)}
+
+/* ── CHART ──────────────────────────────────────────────────── */
+.chart-bar{display:flex;align-items:flex-end;gap:4px;height:120px}
+.bar{flex:1;background:rgba(79,142,247,.3);border-radius:3px 3px 0 0;
+  min-height:4px;transition:height .5s ease,background .2s}
+.bar:hover{background:rgba(79,142,247,.7)}
+
+/* ── NOTIFICATION ───────────────────────────────────────────── */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:300;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius2);
+  padding:14px 18px;min-width:280px;max-width:360px;display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow);animation:slideToast .3s ease}
+@keyframes slideToast{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.toast-icon{font-size:18px;flex-shrink:0}
+.toast-msg{font-size:13px}
+
+/* ── RESPONSIVE ─────────────────────────────────────────────── */
+@media(max-width:900px){
+  .dashboard-layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .form-row{grid-template-columns:1fr}
+  .feature-strip{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .hero-title{font-size:36px}
+  .main-content{padding:20px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:768px){.stats-grid{grid-template-columns:1fr 1fr}}
+
+/* ── EMPTY STATE ────────────────────────────────────────────── */
+.empty-state{text-align:center;padding:60px 20px}
+.empty-icon{font-size:48px;margin-bottom:16px;opacity:.4}
+.empty-title{font-size:18px;margin-bottom:8px;color:var(--text2)}
+.empty-desc{font-size:14px;color:var(--text3)}
+</style>
+</head>
+<body>
+
+<!-- ── TOAST CONTAINER ──────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: HOME                                                -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-home">
+  <nav>
+    <div class="container nav-inner">
+      <div class="logo" onclick="showPage('home')">ResolveIQ</div>
+      <div class="nav-links" id="homeNavLinks">
+        <div class="nav-link" onclick="showPage('login')">Login</div>
+        <div class="nav-link btn-primary btn btn-sm" onclick="showPage('register')" style="color:#fff">Get Started</div>
+      </div>
+    </div>
+  </nav>
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="container fade-in">
+      <div class="hero-content">
+        <div class="hero-tag"><span></span> Enterprise-Grade Support Platform</div>
+        <h1 class="hero-title">Resolve Every <span class="gradient">Complaint</span> Faster</h1>
+        <p class="hero-subtitle">A unified cloud platform for submitting, tracking, and resolving complaints and service requests — with full Azure DevOps integration.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" onclick="showPage('register')">🚀 Start for Free</button>
+          <button class="btn btn-ghost btn-lg" onclick="showPage('login')">Sign In</button>
+        </div>
+      </div>
+      <div class="feature-strip fade-in" style="animation-delay:.2s">
+        <div class="feature-card">
+          <div class="feature-icon">📋</div>
+          <div class="feature-title">Submit & Track</div>
+          <div class="feature-desc">Submit complaints in seconds. Real-time status updates keep you informed at every stage.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-title">Smart Assignment</div>
+          <div class="feature-desc">Intelligent routing assigns tickets to the best available agent based on workload and expertise.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <div class="feature-title">Analytics Dashboard</div>
+          <div class="feature-desc">Full visibility into KPIs, resolution times, agent performance, and complaint trends.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: LOGIN                                               -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-login">
+  <nav><div class="container nav-inner">
+    <div class="logo" onclick="showPage('home')">ResolveIQ</div>
+  </div></nav>
+  <div class="auth-page">
+    <div class="auth-card fade-in">
+      <h2 class="auth-title">Welcome back</h2>
+      <p class="auth-subtitle">Sign in to your account to continue</p>
+      <div id="loginAlert"></div>
+      <div class="form-group">
+        <label class="label">Email Address</label>
+        <input class="input" type="email" id="loginEmail" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label class="label">Password</label>
+        <input class="input" type="password" id="loginPassword" placeholder="••••••••"/>
+      </div>
+      <button class="btn btn-primary w-full" id="loginBtn" onclick="handleLogin()" style="justify-content:center">Sign In</button>
+      <div class="auth-footer">Don't have an account? <a onclick="showPage('register')">Register</a></div>
+      <div class="mt-4" style="border-top:1px solid var(--border);padding-top:16px">
+        <p class="text-sm muted mb-4" style="text-align:center">Demo Credentials</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="fillDemo('admin@complaintsys.com','Admin@123')">Admin</button>
+          <button class="btn btn-ghost btn-sm" onclick="fillDemo('agent@demo.com','Agent@123')">Agent</button>
+          <button class="btn btn-ghost btn-sm" onclick="fillDemo('user@demo.com','User@123')">User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: REGISTER                                            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-register">
+  <nav><div class="container nav-inner">
+    <div class="logo" onclick="showPage('home')">ResolveIQ</div>
+  </div></nav>
+  <div class="auth-page">
+    <div class="auth-card fade-in" style="max-width:480px">
+      <h2 class="auth-title">Create Account</h2>
+      <p class="auth-subtitle">Join thousands of users managing requests efficiently</p>
+      <div id="registerAlert"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="label">Full Name</label>
+          <input class="input" id="regName" placeholder="John Doe"/></div>
+        <div class="form-group"><label class="label">Phone</label>
+          <input class="input" id="regPhone" placeholder="+1 555 0100"/></div>
+      </div>
+      <div class="form-group"><label class="label">Email</label>
+        <input class="input" type="email" id="regEmail" placeholder="you@example.com"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="label">Password</label>
+          <input class="input" type="password" id="regPassword" placeholder="Min 8 chars"/></div>
+        <div class="form-group"><label class="label">Confirm Password</label>
+          <input class="input" type="password" id="regConfirm" placeholder="Repeat password"/></div>
+      </div>
+      <button class="btn btn-primary w-full" onclick="handleRegister()" style="justify-content:center">Create Account</button>
+      <div class="auth-footer">Already have an account? <a onclick="showPage('login')">Sign In</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: USER DASHBOARD                                      -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-user-dashboard">
+  <nav>
+    <div class="container nav-inner">
+      <div class="logo" onclick="showPage('user-dashboard')">ResolveIQ</div>
+      <div class="nav-links">
+        <div class="nav-link active" onclick="switchView('my-complaints')">My Complaints</div>
+        <div class="nav-link" onclick="showPage('submit-complaint')">+ New Complaint</div>
+        <div class="nav-link" onclick="showPage('service-request')">Service Request</div>
+      </div>
+      <div class="nav-user">
+        <div class="avatar" id="userAvatar">U</div>
+        <div class="nav-link" onclick="handleLogout()">Logout</div>
+      </div>
+    </div>
+  </nav>
+  <div class="container" style="padding-top:32px" id="userMainContent">
+    <!-- dynamically rendered -->
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: SUBMIT COMPLAINT                                    -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-submit-complaint">
+  <nav>
+    <div class="container nav-inner">
+      <div class="logo" onclick="goToDashboard()">ResolveIQ</div>
+      <div class="nav-user">
+        <button class="btn btn-ghost btn-sm" onclick="goToDashboard()">← Back</button>
+        <div class="avatar" id="submitAvatar">U</div>
+      </div>
+    </div>
+  </nav>
+  <div class="container" style="padding-top:40px;max-width:720px">
+    <div class="mb-6">
+      <h2>Submit a Complaint</h2>
+      <p class="muted text-sm mt-2">Describe your issue and we'll assign it to the right team</p>
+    </div>
+    <div class="card fade-in">
+      <div id="submitAlert"></div>
+      <div class="form-group">
+        <label class="label">Complaint Title *</label>
+        <input class="input" id="compTitle" placeholder="Brief description of your issue"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="label">Category *</label>
+          <select class="select" id="compCategory">
+            <option value="">Select category</option>
+            <option>Technical</option><option>Billing</option>
+            <option>Service</option><option>Infrastructure</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label">Priority</label>
+          <select class="select" id="compPriority">
+            <option>Low</option><option selected>Medium</option>
+            <option>High</option><option>Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="label">Description *</label>
+        <textarea class="textarea" id="compDesc" placeholder="Provide a detailed description of the issue, steps to reproduce, and any relevant context..." style="min-height:140px"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="label">Attachment (optional, max 5MB)</label>
+        <input class="input" type="file" id="compFile" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"/>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="goToDashboard()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitComplaint()">Submit Complaint →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: SERVICE REQUEST                                     -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-service-request">
+  <nav>
+    <div class="container nav-inner">
+      <div class="logo" onclick="goToDashboard()">ResolveIQ</div>
+      <div class="nav-user">
+        <button class="btn btn-ghost btn-sm" onclick="goToDashboard()">← Back</button>
+      </div>
+    </div>
+  </nav>
+  <div class="container" style="padding-top:40px;max-width:720px">
+    <div class="mb-6">
+      <h2>Service Request</h2>
+      <p class="muted text-sm mt-2">Request maintenance, technical support, or infrastructure help</p>
+    </div>
+    <div class="card fade-in">
+      <div id="srAlert"></div>
+      <div class="form-group">
+        <label class="label">Request Type *</label>
+        <select class="select" id="srType">
+          <option value="">Select type</option>
+          <option>Maintenance</option><option>Technical Support</option>
+          <option>Infrastructure</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="label">Priority</label>
+        <select class="select" id="srPriority">
+          <option>Low</option><option selected>Medium</option>
+          <option>High</option><option>Critical</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="label">Description *</label>
+        <textarea class="textarea" id="srDesc" placeholder="Describe what you need..."></textarea>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="goToDashboard()">Cancel</button>
+        <button class="btn btn-success" onclick="submitServiceRequest()">Submit Request →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: ADMIN DASHBOARD                                     -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-admin-dashboard">
+  <nav>
+    <div class="container nav-inner">
+      <div class="logo">ResolveIQ <span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:4px">Admin</span></div>
+      <div class="nav-user">
+        <span class="badge badge-assigned" style="font-size:10px">ADMIN</span>
+        <div class="avatar" id="adminAvatar" style="background:linear-gradient(135deg,var(--accent3),var(--orange))">A</div>
+        <div class="nav-link" onclick="handleLogout()">Logout</div>
+      </div>
+    </div>
+  </nav>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-section">Overview</div>
+      <div class="sidebar-item active" onclick="adminNav('overview',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="sidebar-section">Management</div>
+      <div class="sidebar-item" onclick="adminNav('complaints',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Complaints
+      </div>
+      <div class="sidebar-item" onclick="adminNav('requests',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Service Requests
+      </div>
+      <div class="sidebar-item" onclick="adminNav('users',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Users & Agents
+      </div>
+      <div class="sidebar-section">Reports</div>
+      <div class="sidebar-item" onclick="adminNav('reports',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Reports & Analytics
+      </div>
+      <div class="sidebar-item" onclick="adminNav('logs',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Activity Logs
+      </div>
+    </aside>
+    <main class="main-content" id="adminContent"><!-- rendered --></main>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  PAGE: AGENT DASHBOARD                                     -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-agent-dashboard">
+  <nav>
+    <div class="container nav-inner">
+      <div class="logo">ResolveIQ <span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:4px">Agent</span></div>
+      <div class="nav-user">
+        <span class="badge badge-progress" style="font-size:10px">AGENT</span>
+        <div class="avatar" id="agentAvatar" style="background:linear-gradient(135deg,var(--accent2),var(--accent))">G</div>
+        <div class="nav-link" onclick="handleLogout()">Logout</div>
+      </div>
+    </div>
+  </nav>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-section">My Work</div>
+      <div class="sidebar-item active" onclick="agentNav('assigned',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Assigned to Me
+      </div>
+      <div class="sidebar-item" onclick="agentNav('all',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        All Complaints
+      </div>
+    </aside>
+    <main class="main-content" id="agentContent"><!-- rendered --></main>
+  </div>
+</div>
+
+<!-- ── ASSIGN MODAL ──────────────────────────────────────────── -->
+<div class="modal-overlay" id="assignModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h3 class="modal-title" style="margin:0">Assign / Update Complaint</h3>
+      <span class="modal-close" onclick="closeModal('assignModal')">✕</span>
+    </div>
+    <div class="form-group">
+      <label class="label">Status</label>
+      <select class="select" id="modalStatus">
+        <option>Submitted</option><option>Assigned</option>
+        <option>In Progress</option><option>Resolved</option><option>Closed</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="label">Priority</label>
+      <select class="select" id="modalPriority">
+        <option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="label">Assign to Agent</label>
+      <select class="select" id="modalAgent"><option value="">Unassigned</option></select>
+    </div>
+    <div class="form-group">
+      <label class="label">Resolution Note</label>
+      <textarea class="textarea" id="modalNote" placeholder="Add resolution notes or comments..." style="min-height:80px"></textarea>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('assignModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveComplaintUpdate()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── COMPLAINT DETAIL MODAL ────────────────────────────────── -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal" style="max-width:620px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h3 id="detailTitle" style="margin:0;font-size:18px"></h3>
+      <span class="modal-close" onclick="closeModal('detailModal')">✕</span>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   STATE & CONFIG
+════════════════════════════════════════════════════════════════ */
+const API = window.API_BASE || 'http://localhost:5000/api';
+let currentUser = null;
+let selectedComplaintId = null;
+let allComplaints = [];
+let allAgents = [];
+
+/* ════════════════════════════════════════════════════════════════
+   MOCK DATA (for demo without backend)
+════════════════════════════════════════════════════════════════ */
+const MOCK_USERS = [
+  { user_id:1, name:'Admin User', email:'admin@complaintsys.com', password:'Admin@123', role:'admin' },
+  { user_id:2, name:'Agent Smith', email:'agent@demo.com', password:'Agent@123', role:'agent' },
+  { user_id:3, name:'Jane Doe', email:'user@demo.com', password:'User@123', role:'user' },
+];
+const MOCK_AGENTS = [
+  { agent_id:1, user_id:2, name:'Agent Smith', department:'Technical', open_complaints:3 },
+  { agent_id:2, user_id:4, name:'Bob Wilson', department:'Billing', open_complaints:1 },
+];
+let MOCK_COMPLAINTS = [
+  { complaint_id:1, user_id:3, user_name:'Jane Doe', title:'Internet connection drops every hour', category:'Technical', priority:'High', status:'In Progress', created_date:'2025-07-01T09:00:00', agent_name:'Agent Smith', resolution_note:'', description:'Connection drops every hour for about 5 minutes.' },
+  { complaint_id:2, user_id:3, user_name:'Jane Doe', title:'Incorrect billing amount on July invoice', category:'Billing', priority:'Critical', status:'Assigned', created_date:'2025-07-02T14:30:00', agent_name:'Bob Wilson', resolution_note:'', description:'Charged $120 instead of $60 this month.' },
+  { complaint_id:3, user_id:3, user_name:'Jane Doe', title:'App crashes on login screen', category:'Technical', priority:'Medium', status:'Submitted', created_date:'2025-07-03T11:00:00', agent_name:null, resolution_note:'', description:'Mobile app crashes immediately when trying to log in.' },
+  { complaint_id:4, user_id:3, user_name:'Jane Doe', title:'Refund not processed after 30 days', category:'Billing', priority:'High', status:'Resolved', created_date:'2025-06-20T08:00:00', agent_name:'Agent Smith', resolution_note:'Refund processed successfully, please allow 2-3 business days.', description:'Refund requested on June 1st, still not received.' },
+  { complaint_id:5, user_id:3, user_name:'Jane Doe', title:'Office printer not working', category:'Infrastructure', priority:'Low', status:'Closed', created_date:'2025-06-15T16:00:00', agent_name:'Bob Wilson', resolution_note:'Printer repaired and tested.', description:'Office printer on floor 3 is not printing.' },
+];
+let MOCK_REQUESTS = [
+  { request_id:1, user_id:3, user_name:'Jane Doe', request_type:'Maintenance', priority:'Medium', status:'Submitted', created_date:'2025-07-04T10:00:00', description:'AC unit in meeting room needs servicing.' },
+];
+let nextComplaintId = 6;
+let nextRequestId = 2;
+
+/* ════════════════════════════════════════════════════════════════
+   ROUTING
+════════════════════════════════════════════════════════════════ */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById('page-' + name);
+  if (el) { el.classList.add('active'); window.scrollTo(0,0); }
+}
+
+function goToDashboard() {
+  if (!currentUser) { showPage('login'); return; }
+  if (currentUser.role === 'admin')  showPage('admin-dashboard');
+  else if (currentUser.role === 'agent') showPage('agent-dashboard');
+  else { renderUserDashboard(); showPage('user-dashboard'); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   AUTH
+════════════════════════════════════════════════════════════════ */
+function fillDemo(e, p) {
+  document.getElementById('loginEmail').value = e;
+  document.getElementById('loginPassword').value = p;
+}
+
+function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPassword').value;
+  const alertEl = document.getElementById('loginAlert');
+
+  const user = MOCK_USERS.find(u => u.email === email && u.password === pass);
+  if (!user) {
+    alertEl.innerHTML = '<div class="alert alert-error">⚠️ Invalid email or password</div>';
+    return;
+  }
+  currentUser = user;
+  updateAvatars();
+  alertEl.innerHTML = '';
+  toast('success', `Welcome back, ${user.name}!`);
+
+  if (user.role === 'admin')  { renderAdminDashboard(); showPage('admin-dashboard'); }
+  else if (user.role === 'agent') { renderAgentDashboard(); showPage('agent-dashboard'); }
+  else { renderUserDashboard(); showPage('user-dashboard'); }
+}
+
+function handleRegister() {
+  const name   = document.getElementById('regName').value.trim();
+  const phone  = document.getElementById('regPhone').value.trim();
+  const email  = document.getElementById('regEmail').value.trim();
+  const pass   = document.getElementById('regPassword').value;
+  const conf   = document.getElementById('regConfirm').value;
+  const alertEl = document.getElementById('registerAlert');
+
+  if (!name || !email || !pass) { alertEl.innerHTML='<div class="alert alert-error">All fields are required</div>'; return; }
+  if (pass !== conf) { alertEl.innerHTML='<div class="alert alert-error">Passwords do not match</div>'; return; }
+  if (pass.length < 8) { alertEl.innerHTML='<div class="alert alert-error">Password must be at least 8 characters</div>'; return; }
+  if (MOCK_USERS.find(u => u.email === email)) { alertEl.innerHTML='<div class="alert alert-error">Email already registered</div>'; return; }
+
+  const newUser = { user_id: MOCK_USERS.length + 1, name, email, phone, password: pass, role: 'user' };
+  MOCK_USERS.push(newUser);
+  currentUser = newUser;
+  updateAvatars();
+  toast('success', 'Account created successfully!');
+  renderUserDashboard();
+  showPage('user-dashboard');
+}
+
+function handleLogout() {
+  currentUser = null;
+  toast('info', 'Logged out successfully');
+  showPage('login');
+}
+
+function updateAvatars() {
+  if (!currentUser) return;
+  const initials = currentUser.name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+  ['userAvatar','submitAvatar','adminAvatar','agentAvatar'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = initials;
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════
+   USER DASHBOARD
+════════════════════════════════════════════════════════════════ */
+function renderUserDashboard() {
+  const userComplaints = MOCK_COMPLAINTS.filter(c => c.user_id === currentUser.user_id);
+  const total = userComplaints.length;
+  const resolved = userComplaints.filter(c => c.status === 'Resolved' || c.status === 'Closed').length;
+  const pending  = userComplaints.filter(c => c.status === 'Submitted').length;
+  const inprog   = userComplaints.filter(c => c.status === 'In Progress' || c.status === 'Assigned').length;
+
+  document.getElementById('userMainContent').innerHTML = `
+    <div class="fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2>Welcome, ${currentUser.name}</h2>
+          <p class="muted text-sm mt-2">Track and manage your complaints & requests</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="showPage('service-request')">📋 Service Request</button>
+          <button class="btn btn-primary" onclick="showPage('submit-complaint')">+ New Complaint</button>
+        </div>
+      </div>
+      <div class="stats-grid mb-6">
+        <div class="stat-card blue"><div class="stat-number">${total}</div><div class="stat-label">Total Submitted</div></div>
+        <div class="stat-card orange"><div class="stat-number">${pending}</div><div class="stat-label">Pending Review</div></div>
+        <div class="stat-card pink"><div class="stat-number">${inprog}</div><div class="stat-label">In Progress</div></div>
+        <div class="stat-card green"><div class="stat-number">${resolved}</div><div class="stat-label">Resolved</div></div>
+      </div>
+      <div class="card">
+        <div class="flex items-center justify-between mb-4">
+          <h3>My Complaints</h3>
+          <div style="display:flex;gap:8px">
+            <select class="select" style="width:auto;padding:6px 10px;font-size:13px" onchange="filterUserComplaints(this.value)">
+              <option value="">All Status</option>
+              <option>Submitted</option><option>Assigned</option>
+              <option>In Progress</option><option>Resolved</option><option>Closed</option>
+            </select>
+          </div>
+        </div>
+        <div id="userComplaintsList">${renderComplaintTable(userComplaints, 'user')}</div>
+      </div>
+    </div>`;
+}
+
+function filterUserComplaints(status) {
+  const userComplaints = MOCK_COMPLAINTS.filter(c =>
+    c.user_id === currentUser.user_id && (status === '' || c.status === status));
+  document.getElementById('userComplaintsList').innerHTML = renderComplaintTable(userComplaints, 'user');
+}
+
+function renderComplaintTable(complaints, view) {
+  if (!complaints.length) return `
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">No complaints found</div>
+      <div class="empty-desc">Submit your first complaint to get started</div>
+    </div>`;
+
+  return `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>#ID</th><th>Title</th><th>Category</th><th>Priority</th>
+      <th>Status</th><th>Created</th><th>Assigned To</th><th>Actions</th>
+    </tr></thead>
+    <tbody>${complaints.map(c => `
+      <tr>
+        <td><span style="color:var(--text3)">#${c.complaint_id}</span></td>
+        <td><span style="font-weight:500">${c.title}</span></td>
+        <td><span style="color:var(--text2)">${c.category}</span></td>
+        <td>${priorityBadge(c.priority)}</td>
+        <td>${statusBadge(c.status)}</td>
+        <td><span class="text-sm muted">${formatDate(c.created_date)}</span></td>
+        <td><span class="text-sm">${c.agent_name || '<span class="muted">Unassigned</span>'}</span></td>
+        <td><button class="btn btn-ghost btn-sm" onclick="viewComplaint(${c.complaint_id})">View</button></td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function switchView(v) { renderUserDashboard(); }
+
+/* ════════════════════════════════════════════════════════════════
+   ADMIN DASHBOARD
+════════════════════════════════════════════════════════════════ */
+let adminCurrentView = 'overview';
+
+function adminNav(view, el) {
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  adminCurrentView = view;
+  renderAdminView(view);
+}
+
+function renderAdminDashboard() { renderAdminView('overview'); }
+
+function renderAdminView(view) {
+  const content = document.getElementById('adminContent');
+  if (view === 'overview')   content.innerHTML = renderAdminOverview();
+  else if (view === 'complaints') content.innerHTML = renderAdminComplaints();
+  else if (view === 'requests')   content.innerHTML = renderAdminRequests();
+  else if (view === 'users')      content.innerHTML = renderAdminUsers();
+  else if (view === 'reports')    content.innerHTML = renderAdminReports();
+  else if (view === 'logs')       content.innerHTML = renderAdminLogs();
+}
+
+function renderAdminOverview() {
+  const total    = MOCK_COMPLAINTS.length;
+  const resolved = MOCK_COMPLAINTS.filter(c=>c.status==='Resolved'||c.status==='Closed').length;
+  const pending  = MOCK_COMPLAINTS.filter(c=>c.status==='Submitted').length;
+  const inprog   = MOCK_COMPLAINTS.filter(c=>c.status==='In Progress'||c.status==='Assigned').length;
+  const res_pct  = total ? Math.round(resolved/total*100) : 0;
+
+  return `<div class="fade-in">
+    <div class="flex items-center justify-between mb-6">
+      <div><h2>Admin Dashboard</h2><p class="muted text-sm mt-2">System overview & key metrics</p></div>
+      <div style="font-size:13px;color:var(--text2)">${new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+    </div>
+    <div class="stats-grid mb-6">
+      <div class="stat-card blue"><div class="stat-number">${total}</div><div class="stat-label">Total Complaints</div></div>
+      <div class="stat-card orange"><div class="stat-number">${pending}</div><div class="stat-label">Pending</div></div>
+      <div class="stat-card pink"><div class="stat-number">${inprog}</div><div class="stat-label">In Progress</div></div>
+      <div class="stat-card green"><div class="stat-number">${resolved}</div><div class="stat-label">Resolved</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="card">
+        <h3 class="mb-4">Resolution Rate</h3>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="font-family:Syne;font-size:48px;font-weight:800;color:var(--accent2)">${res_pct}%</div>
+          <div style="flex:1">
+            <div class="progress-bar"><div class="progress-fill" style="width:${res_pct}%"></div></div>
+            <p class="text-sm muted mt-2">${resolved} of ${total} complaints resolved</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="mb-4">Agent Workload</h3>
+        ${MOCK_AGENTS.map(a => `
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${a.name[0]}</div>
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:500">${a.name}</div>
+              <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" style="width:${Math.min(a.open_complaints*25,100)}%;background:linear-gradient(90deg,var(--orange),var(--accent3))"></div></div>
+            </div>
+            <span class="badge badge-assigned">${a.open_complaints} open</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="mb-4">Recent Complaints</h3>
+      ${renderComplaintTable(MOCK_COMPLAINTS.slice(0,5), 'admin')}
+    </div>
+  </div>`;
+}
+
+function renderAdminComplaints() {
+  return `<div class="fade-in">
+    <div class="flex items-center justify-between mb-6">
+      <h2>All Complaints</h2>
+      <div style="display:flex;gap:8px">
+        <select class="select" style="width:auto" onchange="filterAdminComplaints(this.value)">
+          <option value="">All Status</option>
+          <option>Submitted</option><option>Assigned</option>
+          <option>In Progress</option><option>Resolved</option><option>Closed</option>
+        </select>
+      </div>
+    </div>
+    <div class="card" id="adminComplaintsCard">${renderAdminComplaintTable(MOCK_COMPLAINTS)}</div>
+  </div>`;
+}
+
+function filterAdminComplaints(status) {
+  const filtered = status ? MOCK_COMPLAINTS.filter(c=>c.status===status) : MOCK_COMPLAINTS;
+  document.getElementById('adminComplaintsCard').innerHTML = renderAdminComplaintTable(filtered);
+}
+
+function renderAdminComplaintTable(complaints) {
+  if (!complaints.length) return '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No complaints</div></div>';
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Title</th><th>User</th><th>Category</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Date</th><th>Actions</th></tr></thead>
+    <tbody>${complaints.map(c=>`
+      <tr>
+        <td style="color:var(--text3)">#${c.complaint_id}</td>
+        <td style="font-weight:500;max-width:200px">${c.title}</td>
+        <td class="text-sm">${c.user_name}</td>
+        <td class="text-sm muted">${c.category}</td>
+        <td>${priorityBadge(c.priority)}</td>
+        <td>${statusBadge(c.status)}</td>
+        <td class="text-sm">${c.agent_name||'<span class="muted">—</span>'}</td>
+        <td class="text-sm muted">${formatDate(c.created_date)}</td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="viewComplaint(${c.complaint_id})">View</button>
+          <button class="btn btn-primary btn-sm" onclick="openAssignModal(${c.complaint_id})">Edit</button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function renderAdminRequests() {
+  return `<div class="fade-in">
+    <h2 class="mb-6">Service Requests</h2>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Type</th><th>User</th><th>Priority</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>${MOCK_REQUESTS.map(r=>`<tr>
+          <td style="color:var(--text3)">#${r.request_id}</td>
+          <td style="font-weight:500">${r.request_type}</td>
+          <td class="text-sm">${r.user_name}</td>
+          <td>${priorityBadge(r.priority)}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td class="text-sm muted">${formatDate(r.created_date)}</td>
+          <td><button class="btn btn-primary btn-sm" onclick="updateRequestStatus(${r.request_id})">Update</button></td>
+        </tr>`).join('')}
+        </tbody></table></div>
+    </div>
+  </div>`;
+}
+
+function renderAdminUsers() {
+  return `<div class="fade-in">
+    <h2 class="mb-6">Users & Agents</h2>
+    <div class="tabs">
+      <div class="tab active" onclick="switchUsersTab('users',this)">All Users</div>
+      <div class="tab" onclick="switchUsersTab('agents',this)">Agents</div>
+    </div>
+    <div id="usersTabContent">
+      <div class="card">
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${MOCK_USERS.map(u=>`<tr>
+            <td style="color:var(--text3)">#${u.user_id}</td>
+            <td style="font-weight:500">${u.name}</td>
+            <td class="text-sm muted">${u.email}</td>
+            <td><span class="badge ${u.role==='admin'?'badge-critical':u.role==='agent'?'badge-progress':'badge-submitted'}">${u.role}</span></td>
+            <td><span class="badge badge-resolved">Active</span></td>
+            <td><button class="btn btn-ghost btn-sm">Manage</button></td>
+          </tr>`).join('')}
+          </tbody></table></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function switchUsersTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function renderAdminReports() {
+  const byCategory = {};
+  MOCK_COMPLAINTS.forEach(c => { byCategory[c.category] = (byCategory[c.category]||0) + 1; });
+  const byStatus = {};
+  MOCK_COMPLAINTS.forEach(c => { byStatus[c.status] = (byStatus[c.status]||0) + 1; });
+  const maxCat = Math.max(...Object.values(byCategory));
+
+  return `<div class="fade-in">
+    <h2 class="mb-6">Reports & Analytics</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <h3 class="mb-4">By Category</h3>
+        ${Object.entries(byCategory).map(([k,v])=>`
+          <div style="margin-bottom:12px">
+            <div class="flex justify-between text-sm mb-2"><span>${k}</span><span class="bold">${v}</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${v/maxCat*100}%"></div></div>
+          </div>`).join('')}
+      </div>
+      <div class="card">
+        <h3 class="mb-4">By Status</h3>
+        ${Object.entries(byStatus).map(([k,v])=>`
+          <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px">
+            ${statusBadge(k)}
+            <div style="flex:1"><div class="progress-bar"><div class="progress-fill" style="width:${v/MOCK_COMPLAINTS.length*100}%;${k==='Resolved'?'background:var(--green)':k==='Submitted'?'background:var(--orange)':''}"></div></div></div>
+            <span class="bold">${v}</span>
+          </div>`).join('')}
+      </div>
+      <div class="card">
+        <h3 class="mb-4">Priority Distribution</h3>
+        <div style="display:flex;align-items:flex-end;gap:12px;height:140px;padding-top:20px">
+          ${['Low','Medium','High','Critical'].map(p=>{
+            const cnt = MOCK_COMPLAINTS.filter(c=>c.priority===p).length;
+            const h = cnt ? Math.max(cnt/MOCK_COMPLAINTS.length*120,8) : 4;
+            const colors = {Low:'var(--green)',Medium:'var(--yellow)',High:'var(--orange)',Critical:'var(--red)'};
+            return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px">
+              <span class="text-xs bold">${cnt}</span>
+              <div style="width:100%;height:${h}px;background:${colors[p]};border-radius:4px 4px 0 0;opacity:.7"></div>
+              <span class="text-xs muted">${p}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="mb-4">Summary Statistics</h3>
+        ${[
+          ['Total Complaints', MOCK_COMPLAINTS.length],
+          ['Avg. Resolution Time', '2.4 days'],
+          ['First Response Time', '< 1 hour'],
+          ['Customer Satisfaction', '4.2 / 5.0'],
+          ['Open Tickets', MOCK_COMPLAINTS.filter(c=>c.status!=='Resolved'&&c.status!=='Closed').length],
+        ].map(([k,v])=>`
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+            <span class="text-sm muted">${k}</span>
+            <span class="text-sm bold">${v}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAdminLogs() {
+  const logs = [
+    { user:'Admin User', action:'LOGIN', entity:'Users', time:'2025-07-05 09:00', detail:'Admin logged in' },
+    { user:'Jane Doe', action:'CREATE_COMPLAINT', entity:'Complaints', time:'2025-07-04 14:22', detail:'Complaint #3 created' },
+    { user:'Agent Smith', action:'UPDATE_COMPLAINT', entity:'Complaints', time:'2025-07-04 15:00', detail:'Status→In Progress' },
+    { user:'Jane Doe', action:'REGISTER', entity:'Users', time:'2025-07-03 10:00', detail:'New user registered' },
+  ];
+  return `<div class="fade-in">
+    <h2 class="mb-6">Activity Logs</h2>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+        <tbody>${logs.map(l=>`<tr>
+          <td class="text-sm muted">${l.time}</td>
+          <td style="font-weight:500">${l.user}</td>
+          <td><code style="font-size:11px;background:var(--bg3);padding:2px 6px;border-radius:4px;color:var(--accent)">${l.action}</code></td>
+          <td class="text-sm muted">${l.entity}</td>
+          <td class="text-sm">${l.detail}</td>
+        </tr>`).join('')}
+        </tbody></table></div>
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   AGENT DASHBOARD
+════════════════════════════════════════════════════════════════ */
+function renderAgentDashboard() { renderAgentView('assigned'); }
+
+function agentNav(view, el) {
+  document.querySelectorAll('#page-agent-dashboard .sidebar-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  renderAgentView(view);
+}
+
+function renderAgentView(view) {
+  const content = document.getElementById('agentContent');
+  // Agent sees complaints assigned to them (agent_id 1 = Agent Smith)
+  const myComplaints = view === 'assigned'
+    ? MOCK_COMPLAINTS.filter(c => c.agent_name === 'Agent Smith' && c.status !== 'Closed')
+    : MOCK_COMPLAINTS;
+
+  content.innerHTML = `<div class="fade-in">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h2>${view === 'assigned' ? 'My Assigned Complaints' : 'All Complaints'}</h2>
+        <p class="muted text-sm mt-2">${myComplaints.length} complaint(s)</p>
+      </div>
+    </div>
+    ${myComplaints.length ? `<div class="card" style="padding:0">
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Title</th><th>User</th><th>Priority</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>${myComplaints.map(c=>`<tr>
+          <td style="color:var(--text3)">#${c.complaint_id}</td>
+          <td style="font-weight:500;max-width:220px">${c.title}</td>
+          <td class="text-sm">${c.user_name}</td>
+          <td>${priorityBadge(c.priority)}</td>
+          <td>${statusBadge(c.status)}</td>
+          <td class="text-sm muted">${formatDate(c.created_date)}</td>
+          <td style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="viewComplaint(${c.complaint_id})">View</button>
+            <button class="btn btn-primary btn-sm" onclick="openAssignModal(${c.complaint_id})">Update</button>
+          </td>
+        </tr>`).join('')}
+        </tbody></table></div>
+    </div>` : `<div class="empty-state">
+      <div class="empty-icon">✅</div>
+      <div class="empty-title">No assigned complaints</div>
+      <div class="empty-desc">All caught up! Check back later.</div>
+    </div>`}
+  </div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   COMPLAINT SUBMISSION
+════════════════════════════════════════════════════════════════ */
+function submitComplaint() {
+  const title    = document.getElementById('compTitle').value.trim();
+  const category = document.getElementById('compCategory').value;
+  const priority = document.getElementById('compPriority').value;
+  const desc     = document.getElementById('compDesc').value.trim();
+  const alertEl  = document.getElementById('submitAlert');
+
+  if (!title || !category || !desc) {
+    alertEl.innerHTML = '<div class="alert alert-error">⚠️ Please fill in all required fields</div>';
+    return;
+  }
+  const newComplaint = {
+    complaint_id: nextComplaintId++,
+    user_id: currentUser.user_id,
+    user_name: currentUser.name,
+    title, category, priority, description: desc,
+    status: 'Submitted', agent_name: null, resolution_note: '',
+    created_date: new Date().toISOString()
+  };
+  MOCK_COMPLAINTS.unshift(newComplaint);
+  alertEl.innerHTML = '';
+  ['compTitle','compCategory','compDesc'].forEach(id => document.getElementById(id).value='');
+  toast('success', 'Complaint #' + newComplaint.complaint_id + ' submitted successfully!');
+  setTimeout(() => { renderUserDashboard(); showPage('user-dashboard'); }, 800);
+}
+
+function submitServiceRequest() {
+  const type   = document.getElementById('srType').value;
+  const desc   = document.getElementById('srDesc').value.trim();
+  const pri    = document.getElementById('srPriority').value;
+  const alertEl = document.getElementById('srAlert');
+
+  if (!type || !desc) { alertEl.innerHTML = '<div class="alert alert-error">All fields are required</div>'; return; }
+
+  MOCK_REQUESTS.push({
+    request_id: nextRequestId++,
+    user_id: currentUser.user_id, user_name: currentUser.name,
+    request_type: type, description: desc, priority: pri,
+    status: 'Submitted', created_date: new Date().toISOString()
+  });
+  alertEl.innerHTML = '';
+  toast('success', 'Service request submitted!');
+  setTimeout(() => goToDashboard(), 800);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MODALS
+════════════════════════════════════════════════════════════════ */
+function openAssignModal(cid) {
+  selectedComplaintId = cid;
+  const c = MOCK_COMPLAINTS.find(x => x.complaint_id === cid);
+  if (!c) return;
+
+  document.getElementById('modalStatus').value   = c.status;
+  document.getElementById('modalPriority').value = c.priority;
+  document.getElementById('modalNote').value     = c.resolution_note || '';
+
+  const agentSel = document.getElementById('modalAgent');
+  agentSel.innerHTML = '<option value="">Unassigned</option>' +
+    MOCK_AGENTS.map(a => `<option value="${a.agent_id}" ${c.agent_name===a.name?'selected':''}>${a.name}</option>`).join('');
+
+  document.getElementById('assignModal').classList.add('open');
+}
+
+function saveComplaintUpdate() {
+  const c = MOCK_COMPLAINTS.find(x => x.complaint_id === selectedComplaintId);
+  if (!c) return;
+
+  c.status          = document.getElementById('modalStatus').value;
+  c.priority        = document.getElementById('modalPriority').value;
+  c.resolution_note = document.getElementById('modalNote').value;
+
+  const agentId = parseInt(document.getElementById('modalAgent').value);
+  if (agentId) {
+    const agent = MOCK_AGENTS.find(a => a.agent_id === agentId);
+    c.agent_name = agent ? agent.name : null;
+  } else { c.agent_name = null; }
+
+  closeModal('assignModal');
+  toast('success', `Complaint #${selectedComplaintId} updated`);
+
+  // Re-render current view
+  if (currentUser.role === 'admin') renderAdminView(adminCurrentView);
+  else if (currentUser.role === 'agent') renderAgentView('assigned');
+  else renderUserDashboard();
+}
+
+function viewComplaint(cid) {
+  const c = MOCK_COMPLAINTS.find(x => x.complaint_id === cid);
+  if (!c) return;
+
+  document.getElementById('detailTitle').textContent = `#${c.complaint_id} — ${c.title}`;
+  document.getElementById('detailContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+      <div><span class="label">Status</span>${statusBadge(c.status)}</div>
+      <div><span class="label">Priority</span>${priorityBadge(c.priority)}</div>
+      <div><span class="label">Category</span><span class="text-sm">${c.category}</span></div>
+      <div><span class="label">Submitted By</span><span class="text-sm">${c.user_name}</span></div>
+      <div><span class="label">Assigned To</span><span class="text-sm">${c.agent_name||'Unassigned'}</span></div>
+      <div><span class="label">Date</span><span class="text-sm">${formatDate(c.created_date)}</span></div>
+    </div>
+    <div class="form-group">
+      <span class="label">Description</span>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:14px;font-size:14px;color:var(--text2)">${c.description}</div>
+    </div>
+    ${c.resolution_note ? `<div class="form-group">
+      <span class="label">Resolution Note</span>
+      <div style="background:rgba(52,211,153,.05);border:1px solid rgba(52,211,153,.2);border-radius:var(--radius2);padding:14px;font-size:14px;color:var(--accent2)">${c.resolution_note}</div>
+    </div>` : ''}
+    <div>
+      <span class="label">Status Timeline</span>
+      <div class="timeline mt-2">
+        ${['Submitted','Assigned','In Progress','Resolved','Closed'].map((s,i) => {
+          const statusOrder = {'Submitted':0,'Assigned':1,'In Progress':2,'Resolved':3,'Closed':4};
+          const currentIdx = statusOrder[c.status];
+          const done = i < currentIdx;
+          const active = i === currentIdx;
+          return `<div class="timeline-item">
+            <div class="timeline-dot ${active?'active':done?'done':''}"></div>
+            <div class="timeline-label" style="color:${active?'var(--accent)':done?'var(--green)':'var(--text3)'}">${s}</div>
+            <div class="timeline-time">${done||active ? formatDate(c.created_date) : 'Pending'}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function updateRequestStatus(rid) {
+  const r = MOCK_REQUESTS.find(x => x.request_id === rid);
+  if (!r) return;
+  const statuses = ['Submitted','Assigned','In Progress','Resolved','Closed'];
+  const nextIdx = Math.min(statuses.indexOf(r.status) + 1, statuses.length - 1);
+  r.status = statuses[nextIdx];
+  toast('success', `Request #${rid} status updated to ${r.status}`);
+  renderAdminView('requests');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+/* ════════════════════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════════════════════ */
+function statusBadge(status) {
+  const map = {
+    'Submitted':'badge-submitted','Assigned':'badge-assigned',
+    'In Progress':'badge-progress','Resolved':'badge-resolved','Closed':'badge-closed'
+  };
+  const icons = {'Submitted':'○','Assigned':'◎','In Progress':'◉','Resolved':'✓','Closed':'✕'};
+  return `<span class="badge ${map[status]||''}">${icons[status]||''} ${status}</span>`;
+}
+
+function priorityBadge(p) {
+  const map = {Low:'badge-low',Medium:'badge-medium',High:'badge-high',Critical:'badge-critical'};
+  return `<span class="badge ${map[p]||''}">${p}</span>`;
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+function toast(type, message) {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  const icons = { success:'✅', error:'❌', info:'ℹ️', warning:'⚠️' };
+  el.innerHTML = `<span class="toast-icon">${icons[type]||'ℹ️'}</span><span class="toast-msg">${message}</span>`;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(30px)'; el.style.transition='.3s ease'; setTimeout(()=>el.remove(),300); }, 3000);
+}
+
+// Close modals on Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  }
+});
+</script>
+</body>
+</html>
